@@ -1,0 +1,29 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Siapkan proyek
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do unzip -o "$z"; done
+          F=$(find . -name settings.gradle.kts -not -path "./.git/*" | head -n1)
+          if [ -z "$F" ]; then echo "Proyek tidak ditemukan"; ls -R | head -50; exit 1; fi
+          echo "PROJECT_DIR=$(dirname "$F")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+
+      - run: gradle assembleDebug
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hamzz-apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
